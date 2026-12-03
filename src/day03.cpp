@@ -41,37 +41,46 @@ int main(){
     std::cout << '\n';
 
     // Now that I have my tree matrix I want to start searching it for squares
+    const int rows = static_cast<int>(tree_matrix.size());
+
+    // helper: is (r, c) inside the map AND a tree? checks all four edges of the map
+    auto tree_at = [&](int r, int c) {
+        if (r < 0 || r >= rows) return false;
+        if (c < 0 || c >= static_cast<int>(tree_matrix[r].size())) return false;
+        return tree_matrix[r][c] == 1;
+    };
+
+    // step 1: collect the (row, col) of every tree, so we can pair any tree with any other
+    std::vector<std::pair<int, int>> trees;
+    for (int r = 0; r < rows; ++r) {
+        for (int c = 0; c < static_cast<int>(tree_matrix[r].size()); ++c) {
+            if (tree_matrix[r][c] == 1) trees.push_back({r, c});
+        }
+    }
+
+    // step 2: treat every ordered pair (A, B) as one side of a possible square
     int square_count = 0;
-    const size_t rows = tree_matrix.size();
+    for (const auto& [ar, ac] : trees) {
+        for (const auto& [br, bc] : trees) {
+            if (ar == br && ac == bc) continue;   // A and B are the same tree
 
-    for (size_t r = 0; r < rows; ++r) {
-        const size_t cols = tree_matrix[r].size();
+            // step from A to B
+            const int dr = br - ar;
+            const int dc = bc - ac;
 
-        for (size_t c = 0; c < cols; ++c) {
-            // TL — skip this cell if it isn't a 1
-            if (tree_matrix[r][c] != 1) continue;
+            // turn that step 90 degrees: (dr, dc) -> (-dc, dr)
+            const int pr = -dc;
+            const int pc = dr;
 
-            for (size_t c2 = c + 1; c2 < cols; ++c2) {
-                // TR — skip this cell if it isn't a 1
-                if (tree_matrix[r][c2] != 1) continue;
-
-                const size_t d = c2 - c; // this is the edge length of this potential square
-
-                // bounds check — edge length larger than remaining map height
-                if (r + d >= rows) break;
-
-                // bottom corners: (r + d, c2) and (r + d, c)
-                const auto& bottom = tree_matrix[r + d];
-
-                if (bottom[c2] == 1 && bottom[c] == 1) {
-                    ++square_count;
-                    std::cout << "Square at (" << r << ", " << c << ") with side " << d << '\n';
-                }
+            // the other two corners are A + turn and B + turn
+            if (tree_at(ar + pr, ac + pc) && tree_at(br + pr, bc + pc)) {
+                ++square_count;
             }
         }
     }
 
-
+    // each square has 4 sides, and each side gets found once as an (A, B) pair
+    square_count /= 4;
 
 
     // ANSWER
