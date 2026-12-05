@@ -100,7 +100,7 @@ long press_button(long value, const std::string& button) {
 }
 
 int main() {
-    std::ifstream file("inputs/day5_test.txt");
+    std::ifstream file("inputs/day5_a.txt");
     std::string input_row;
 
     std::getline(file, input_row);
@@ -163,7 +163,42 @@ int main() {
     std::cout << "Total reachable: " << reached.size() << '\n';
 
     long answer = std::accumulate(reached.begin(), reached.end(), 0L);
-    std::cout << "Answer: " << answer << '\n';
+    std::cout << "Part 1 answer: " << answer << '\n';
+
+    // Part 2
+    // max of 10,000 possibilites. If a step would give an answer larger than 9999
+    // then it does nothing instead.
+
+    const long max_display = 9999;
+
+    std::set<long> reached2 = {0};
+    std::set<long> current2 = {0};
+    int rounds = 0;
+
+    while (!current2.empty()) {  // stop once a round finds nothing new
+        std::set<long> next;
+
+        for (long value : current2) {
+            for (const std::string& button : buttons) {
+                long result = press_button(value, button);
+                if (result > max_display) {
+                    result = value;  // too many digits - the button does nothing
+                }
+
+                // insert() returns a pair; .second is true only if the value wasn't already there
+                if (reached2.insert(result).second) {
+                    next.insert(result);  // only brand-new values get explored next round
+                }
+            }
+        }
+
+        current2 = next;
+        rounds++;
+    }
+
+    long answer2 = std::accumulate(reached2.begin(), reached2.end(), 0L);
+    std::cout << "Part 2: " << reached2.size() << " distinct values, found in " << rounds << " rounds\n";
+    std::cout << "Part 2 answer: " << answer2 << '\n';
 
     return 0;
 }
